@@ -463,12 +463,23 @@
     }
 
     async function init() {
-      const bgFile = RENDER_MODE ? "assets/bg_1080p.png" : "assets/bg_4k.jpg";
+      const aspectParam = (params.get("aspect") || "auto").toLowerCase();
+      const screenRatio = Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight);
+      const USE_16x10 = !RENDER_MODE && (
+        aspectParam === "16:10" ||
+        (aspectParam === "auto" && screenRatio < 1.68)
+      );
+
+      const bgFile   = RENDER_MODE ? "assets/bg_1080p.png" : (USE_16x10 ? "assets/bg_16x10.jpg" : "assets/bg_4k.jpg");
+      const winFile  = USE_16x10 ? "assets/window_mask_alpha_16x10.png" : "assets/window_mask_alpha.png";
+      const swayFile = USE_16x10 ? "assets/hair_sway_mask_16x10.png"    : "assets/hair_sway_mask.png";
+      const shimFile = USE_16x10 ? "assets/shimmer_mask_16x10.png"      : "assets/shimmer_mask.png";
+
       const [bgImg, winImg, swayImg, shimImg] = await Promise.all([
         loadImage(bgFile),
-        loadImage("assets/window_mask_alpha.png"),
-        loadImage("assets/hair_sway_mask.png"),
-        loadImage("assets/shimmer_mask.png"),
+        loadImage(winFile),
+        loadImage(swayFile),
+        loadImage(shimFile),
       ]);
 
       const glCanvas = document.getElementById("glCanvas");
@@ -508,7 +519,7 @@
       let fboBase, fboBright, fboBlurA, fboBlurB;
 
       const stageEl = document.querySelector(".stage");
-      const TARGET_ASPECT = 16 / 9;
+      const TARGET_ASPECT = USE_16x10 ? (16 / 10) : (16 / 9);
       const FIT_MODE = (params.get("fit") || "cover").toLowerCase(); // cover | contain | stretch
 
       function resize() {
