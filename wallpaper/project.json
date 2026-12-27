@@ -1,6 +1,6 @@
 {
   "contentrating": "Everyone",
-  "description": "Gemini 极其猫 × 银杏教室午后（4K 电影级 HDR 光影 + WebGL2 线性光光学辉光 + 亚像素飘落银杏叶 + 丁达尔体积光束 + 发丝/猫尾微风轻拂 + 冰茶焦散与星芒闪烁）",
+  "description": "【医学生专属】Gemini 极其猫 × 银杏教室午后：人卫第 10 版内外妇儿错位书摞、为医刷题榜第 1 名（23,045 题）、键盘上的 DeepSeek 干饭与 Grok 午睡手办。4K 电影级 HDR 光影 + WebGL2 线性光光学辉光 + 亚像素飘落银杏叶 + 丁达尔体积光束 + 发丝/猫尾微风轻拂 + 冰茶焦散与星芒闪烁，支持 5 项自定义调参。\n原角色 Gemini 极其猫形象归属 ZipZipPipe (CC BY-NC-SA 4.0)。开源仓库：https://github.com/Fu2swat/gemini-catgirl-wallpaper",
   "file": "index.html",
   "general": {
     "properties": {
@@ -51,9 +51,10 @@
       }
     }
   },
-  "preview": "assets/bg_1080p.png",
-  "tags": ["Anime", "Cute", "Autumn", "Ginkgo", "Classroom", "Gemini"],
-  "title": "Gemini 极其猫 · 银杏教室午后 (HDR 60fps)",
+  "preview": "preview.jpg",
+  "tags": ["Anime"],
+  "title": "【医学生专属】Gemini 极其猫 · 内外妇儿刷题午后 (4K HDR 60fps)",
   "type": "web",
-  "version": 1
+  "version": 1,
+  "visibility": "public"
 }

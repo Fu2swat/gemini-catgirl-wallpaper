@@ -24,3 +24,6 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# Local personal copy folder (keep repo assets/wallpaper/ intact)
+动图/

@@ -61,6 +61,25 @@ pip install playwright pillow numpy scipy
 python scripts/export_live_mp4.py
 ```
 
+### 5. Windows 开机自启脚本（无需管理员权限）
+提供开箱即用的开机自启方案，自动检测 **Wallpaper Engine**（优先）或 **Lively Wallpaper**，并支持加载 **WebGL2 实时交互版** 或 **MP4 低占用视频版**。
+
+- **一键双击管理**：运行 `scripts/开机自启_安装与卸载.bat`，按菜单选择安装 / 测试启动 / 卸载。
+- **PowerShell 命令行**：
+```powershell
+# 安装开机自启（默认：自动检测引擎 + WebGL2 实时版，开机延迟 8s）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install_startup.ps1
+
+# 指定 Lively + MP4 低占用视频版
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install_startup.ps1 -Engine lively -Mode video -DelaySeconds 10
+
+# 无副作用自检（仅打印检测到的引擎与命令）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_wallpaper.ps1 -Engine auto -Mode web -DryRun
+
+# 一键卸载开机自启
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install_startup.ps1 -Uninstall
+```
+
 ---
 
 ## 📁 目录结构
@@ -71,8 +90,11 @@ gemini-catgirl-wallpaper/
 │   ├── characters/          # Gemini 极其猫正版设定基准与 Look 1～3 穿搭
 │   └── wallpaper/           # 4K / 1080p 静态成品、60fps 无缝 MP4 与质检图
 ├── scripts/
-│   ├── prep_live_assets.py  # 生成窗口/发丝/高光蒙版与元信息
-│   └── export_live_mp4.py   # 无头 Edge WebGL2 确定性渲染 + FFmpeg 压制
+│   ├── prep_live_assets.py       # 生成窗口/发丝/高光蒙版与元信息
+│   ├── export_live_mp4.py        # 无头 Edge WebGL2 确定性渲染 + FFmpeg 压制
+│   ├── start_wallpaper.ps1       # 自动检测 Wallpaper Engine / Lively 启动脚本
+│   ├── install_startup.ps1       # 安装 / 卸载 Windows 开机自启快捷方式
+│   └── 开机自启_安装与卸载.bat   # 双击菜单入口
 ├── wallpaper/
 │   ├── assets/              # WebGL2 贴图与蒙版资源（含 true-alpha window_mask_alpha.png）
 │   ├── index.html           # 纯代码 WebGL2 / GLSL 实时渲染主入口（零外链）
