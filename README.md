@@ -1,6 +1,6 @@
-# Gemini 极其猫 · 银杏教室午后（4K 静态 + WebGL2 HDR 60fps 动态壁纸）
+# 学医的Gemini 极其猫 · 银杏教室午后（4K 静态 + WebGL2 HDR 60fps 动态壁纸）
 
-> 一套融合 **B 站正版 Gemini 极其猫**、**人卫第 10 版《内外妇儿》教材**、**为医（23,045 / 刷题榜第 1 名）笔记本界面**与 **DeepSeek / Grok 迷你 Q 版手办**的桌面壁纸开源项目 —— 同时交付 **4K 静态主图**、**纯代码 WebGL2 线性光 HDR 实时交互壁纸**（零外链 CDN，开箱导入 Wallpaper Engine / Lively）以及 **12 秒 60fps 无缝循环 MP4**。
+> 一套融合 **B 站二创 Gemini 极其猫AI娘形象**、**人卫第 10 版《内外妇儿》教材**、**为医（23,045 / 刷题榜第 1 名）笔记本界面**与 **DeepSeek / Grok 迷你 Q 版手办**的桌面壁纸开源项目 —— 同时交付 **4K 静态主图**、**纯代码 WebGL2 线性光 HDR 实时交互壁纸**（零外链 CDN，开箱导入 Wallpaper Engine / Lively）以及 **12 秒 60fps 无缝循环 MP4**。
 
 ![Gemini 极其猫 · 银杏教室午后](assets/wallpaper/gemini_classroom_ginkgo_1080p.png)
 
@@ -39,11 +39,6 @@
 ---
 
 ## 🚀 使用方式
-
-### 1. Wallpaper Engine 导入（推荐）
-1. 打开 **Wallpaper Engine → 制作壁纸 / 打开壁纸**；
-2. 选择本仓库下的 `wallpaper/project.json` 即可导入；
-3. 在右侧属性栏自由调整辉光强度、光束、银杏落叶数量、视差与时钟。
 
 ### 2. Lively Wallpaper / 视频壁纸
 - **交互版**：直接拖入 `wallpaper/index.html`；
