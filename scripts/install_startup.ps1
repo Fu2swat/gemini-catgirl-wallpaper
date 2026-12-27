@@ -11,8 +11,11 @@ param(
     [ValidateSet("auto", "wallpaper_engine", "lively")]
     [string]$Engine = "auto",
 
-    [ValidateSet("web", "video")]
+    [ValidateSet("web", "video", "image")]
     [string]$Mode = "web",
+
+    [ValidateSet("auto", "16:9", "16:10")]
+    [string]$Aspect = "auto",
 
     [ValidateRange(0, 120)]
     [int]$DelaySeconds = 8,
@@ -42,7 +45,7 @@ if (-not (Test-Path -LiteralPath $StartScript)) {
 }
 
 $psExe = (Get-Command "powershell.exe").Source
-$argsStr = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$StartScript`" -Engine $Engine -Mode $Mode -DelaySeconds $DelaySeconds"
+$argsStr = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$StartScript`" -Engine $Engine -Mode $Mode -Aspect $Aspect -DelaySeconds $DelaySeconds"
 
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($ShortcutPath)

@@ -14,8 +14,11 @@ param(
     [ValidateSet("auto", "wallpaper_engine", "lively")]
     [string]$Engine = "auto",
 
-    [ValidateSet("web", "video")]
+    [ValidateSet("web", "video", "image")]
     [string]$Mode = "web",
+
+    [ValidateSet("auto", "16:9", "16:10")]
+    [string]$Aspect = "auto",
 
     [ValidateRange(0, 120)]
     [int]$DelaySeconds = 8,
@@ -29,10 +32,12 @@ $ErrorActionPreference = "Stop"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot  = Split-Path -Parent $ScriptDir
 
-$WebProjectPath = Join-Path $RepoRoot "wallpaper\project.json"
-$WebIndexPath   = Join-Path $RepoRoot "wallpaper\index.html"
-$VideoPrimary   = Join-Path $RepoRoot "assets\wallpaper\gemini_classroom_ginkgo_live_1080p_60fps.mp4"
-$VideoFallback  = Join-Path $RepoRoot "动图\gemini_classroom_ginkgo_live_1080p_60fps.mp4"
+$WebProjectPath  = Join-Path $RepoRoot "wallpaper\project.json"
+$WebIndexPath    = Join-Path $RepoRoot "wallpaper\index.html"
+$Static16x9Path  = Join-Path $RepoRoot "assets\wallpaper\gemini_classroom_ginkgo_4k.png"
+$Static16x10Path = Join-Path $RepoRoot "assets\wallpaper\gemini_classroom_ginkgo_16x10_2560x1600.png"
+$VideoPrimary    = Join-Path $RepoRoot "assets\wallpaper\gemini_classroom_ginkgo_live_1080p_60fps.mp4"
+$VideoFallback   = Join-Path $RepoRoot "动图\gemini_classroom_ginkgo_live_1080p_60fps.mp4"
 
 function Find-WallpaperEngineExe {
     # 1. Check running process
@@ -103,7 +108,16 @@ function Find-LivelyExe {
     return $null
 }
 
-function Resolve-TargetFile([string]$SelectedEngine, [string]$SelectedMode) {
+function Resolve-TargetFile([string]$SelectedEngine, [string]$SelectedMode, [string]$SelectedAspect) {
+    if ($SelectedMode -eq "image") {
+        if ($SelectedAspect -eq "16:10") {
+            if (Test-Path -LiteralPath $Static16x10Path) { return $Static16x10Path }
+            throw "未找到 16:10 原生静态壁纸: $Static16x10Path"
+        }
+        if (Test-Path -LiteralPath $Static16x9Path) { return $Static16x9Path }
+        throw "未找到 16:9 4K 静态壁纸: $Static16x9Path"
+    }
+
     if ($SelectedMode -eq "video") {
         if (Test-Path -LiteralPath $VideoPrimary) { return $VideoPrimary }
         if (Test-Path -LiteralPath $VideoFallback) { return $VideoFallback }
@@ -198,7 +212,15 @@ switch ($Engine) {
     }
 }
 
-$targetFile = Resolve-TargetFile -SelectedEngine $chosenEngine -SelectedMode $Mode
+$resolvedAspect = if ($Aspect -ne "auto") {
+    $Aspect
+} elseif ($screenInfo -and $screenInfo.Label -eq "16:10") {
+    "16:10"
+} else {
+    "16:9"
+}
+
+$targetFile = Resolve-TargetFile -SelectedEngine $chosenEngine -SelectedMode $Mode -SelectedAspect $resolvedAspect
 
 if ($chosenEngine -eq "wallpaper_engine") {
     $launchArgs = @("-control", "openWallpaper", "-file", $targetFile)
@@ -207,18 +229,27 @@ if ($chosenEngine -eq "wallpaper_engine") {
 }
 
 if ($screenInfo) {
-    $ratioNote = if ($screenInfo.Is16x9) {
+    $ratioNote = if ($Mode -eq "image") {
+        if ($resolvedAspect -eq "16:10") {
+            "自动选用原生 16:10 静态壁纸 (2560x1600，零模糊边/零拉伸)"
+        } else {
+            "自动选用原生 16:9 4K 静态壁纸 (3840x2160)"
+        }
+    } elseif ($resolvedAspect -eq "16:10") {
+        "识别为 16:10（动态壁纸无模糊边等比 cover 适配，不拉伸）"
+    } elseif ($screenInfo.Is16x9) {
         "与 16:9 原图完美匹配"
     } else {
-        "已自动等比 cover 适配（不拉伸，约放大 {0:N1}%，轻微{1}）" -f $screenInfo.ZoomPct, $screenInfo.CropAxis
+        "已自动等比 cover 适配（不拉伸，轻微{0}）" -f $screenInfo.CropAxis
     }
-    Write-Host "[Screen] $($screenInfo.Width)x$($screenInfo.Height) ($($screenInfo.Label)) - $ratioNote"
+    Write-Host "[Screen] $($screenInfo.Width)x$($screenInfo.Height) ($($screenInfo.Label)) -> 采用 $resolvedAspect | $ratioNote"
 }
 
 if ($DryRun) {
     Write-Host "[DryRun] Engine     : $chosenEngine"
     Write-Host "[DryRun] Executable : $chosenExe"
     Write-Host "[DryRun] Mode       : $Mode"
+    Write-Host "[DryRun] Aspect     : $resolvedAspect"
     Write-Host "[DryRun] Target     : $targetFile"
     Write-Host "[DryRun] Command    : `"$chosenExe`" $($launchArgs -join ' ')"
     Write-Host "[DryRun] Delay      : ${DelaySeconds}s"

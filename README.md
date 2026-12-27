@@ -10,7 +10,8 @@
 
 | 产物 | 规格 / 路径 | 说明 |
 | :--- | :--- | :--- |
-| **4K 静态主壁纸** | `assets/wallpaper/gemini_classroom_ginkgo_4k.png` | `3840×2160` RGB PNG，电影级 HDR 逆光与焦散 |
+| **4K 静态主壁纸（16:9）** | `assets/wallpaper/gemini_classroom_ginkgo_4k.png` | `3840×2160` RGB PNG，电影级 HDR 逆光与焦散 |
+| **原生 16:10 静态主壁纸** | `assets/wallpaper/gemini_classroom_ginkgo_16x10_2560x1600.png` | `2560×1600` RGB PNG（真 16:10 零拉伸/零模糊边） |
 | **1080p 轻量静态图** | `assets/wallpaper/gemini_classroom_ginkgo_1080p.png` | `1920×1080` RGB PNG |
 | **WebGL2 实时动态壁纸** | `wallpaper/index.html` + `wallpaper/project.json` | 零外链 CDN，可直接导入 Wallpaper Engine / Lively |
 | **12s 60fps 无缝循环视频** | `assets/wallpaper/gemini_classroom_ginkgo_live_1080p_60fps.mp4` | `h264 · yuv420p · 1920×1080 · 60fps · 12.0s`（`MSE = 2.833`） |
@@ -61,20 +62,30 @@ pip install playwright pillow numpy scipy
 python scripts/export_live_mp4.py
 ```
 
-### 5. Windows 开机自启脚本（无需管理员权限）
-提供开箱即用的开机自启方案，自动检测 **Wallpaper Engine**（优先）或 **Lively Wallpaper**，并支持加载 **WebGL2 实时交互版** 或 **MP4 低占用视频版**。
+### 5. Windows 开机自启脚本（自动适配 `16:9` / `16:10`，无需管理员权限）
+提供开箱即用的开机自启方案，自动检测 **Wallpaper Engine**（优先）或 **Lively Wallpaper**，并**自动识别主屏幕比例**：
+
+- **识别为 `16:9`**（如 `1920×1080`、`2560×1440`、`3840×2160`）：自动采用 **`16:9`** 原生比例（静态模式加载 `gemini_classroom_ginkgo_4k.png`）。
+- **识别为 `16:10`**（如 `2560×1600`、`1920×1200`）：自动采用 **`16:10`** 原生比例（静态模式加载 `gemini_classroom_ginkgo_16x10_2560x1600.png`，零模糊边、零拉伸；实时网页版使用无模糊边的等比 `cover`）。
+
+支持 3 种模式：`-Mode web`（WebGL2 实时版）、`-Mode video`（1080p 60fps MP4）、`-Mode image`（原生 4K / 16:10 静态图），也支持通过 `-Aspect auto | 16:9 | 16:10` 手动覆盖。
 
 - **一键双击管理**：运行 `scripts/开机自启_安装与卸载.bat`，按菜单选择安装 / 测试启动 / 卸载。
 - **PowerShell 命令行**：
 ```powershell
-# 安装开机自启（默认：自动检测引擎 + WebGL2 实时版，开机延迟 8s）
+# 安装开机自启（默认：自动检测引擎与屏幕比例 + WebGL2 实时版，开机延迟 8s）
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install_startup.ps1
+
+# 指定 Lively + 自动识别 16:9 / 16:10 原生静态图
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install_startup.ps1 -Engine lively -Mode image
 
 # 指定 Lively + MP4 低占用视频版
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install_startup.ps1 -Engine lively -Mode video -DelaySeconds 10
 
-# 无副作用自检（仅打印检测到的引擎与命令）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_wallpaper.ps1 -Engine auto -Mode web -DryRun
+# 无副作用自检（验证自动识别结果与目标文件）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_wallpaper.ps1 -Engine auto -Mode image -DryRun
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_wallpaper.ps1 -Engine auto -Mode image -Aspect 16:9 -DryRun
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_wallpaper.ps1 -Engine auto -Mode image -Aspect 16:10 -DryRun
 
 # 一键卸载开机自启
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install_startup.ps1 -Uninstall
