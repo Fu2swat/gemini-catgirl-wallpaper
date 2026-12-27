@@ -119,8 +119,57 @@ function Resolve-TargetFile([string]$SelectedEngine, [string]$SelectedMode) {
     throw "未找到 WebGL2 壁纸入口文件: $WebIndexPath"
 }
 
-$weExe     = Find-WallpaperEngineExe
-$livelyExe = Find-LivelyExe
+function Get-PrimaryScreenInfo {
+    try {
+        Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
+        $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+        $w = [int]$bounds.Width
+        $h = [int]$bounds.Height
+        if ($w -le 0 -or $h -le 0) { return $null }
+
+        $ratio = $w / [double]$h
+        $target = 16.0 / 9.0
+        $diff = [math]::Abs($ratio - $target)
+
+        $label = switch ($true) {
+            ([math]::Abs($ratio - (16.0/9.0))  -lt 0.03) { "16:9"; break }
+            ([math]::Abs($ratio - (16.0/10.0)) -lt 0.03) { "16:10"; break }
+            ([math]::Abs($ratio - (21.0/9.0))  -lt 0.08) { "21:9"; break }
+            ([math]::Abs($ratio - (32.0/9.0))  -lt 0.12) { "32:9"; break }
+            ([math]::Abs($ratio - (3.0/2.0))   -lt 0.03) { "3:2"; break }
+            ([math]::Abs($ratio - (4.0/3.0))   -lt 0.03) { "4:3"; break }
+            default { "{0:N2}:1" -f $ratio }
+        }
+
+        $zoomPct = 0.0
+        $cropAxis = "无"
+        if ($diff -ge 0.02) {
+            if ($ratio -lt $target) {
+                $zoomPct = ($target / $ratio - 1.0) * 100.0
+                $cropAxis = "左右裁切"
+            } else {
+                $zoomPct = ($ratio / $target - 1.0) * 100.0
+                $cropAxis = "上下裁切"
+            }
+        }
+
+        return [PSCustomObject]@{
+            Width    = $w
+            Height   = $h
+            Ratio    = $ratio
+            Label    = $label
+            Is16x9   = ($diff -lt 0.02)
+            ZoomPct  = $zoomPct
+            CropAxis = $cropAxis
+        }
+    } catch {
+        return $null
+    }
+}
+
+$screenInfo = Get-PrimaryScreenInfo
+$weExe      = Find-WallpaperEngineExe
+$livelyExe  = Find-LivelyExe
 
 $chosenEngine = $null
 $chosenExe    = $null
@@ -155,6 +204,15 @@ if ($chosenEngine -eq "wallpaper_engine") {
     $launchArgs = @("-control", "openWallpaper", "-file", $targetFile)
 } else {
     $launchArgs = @("setwp", "--file", $targetFile)
+}
+
+if ($screenInfo) {
+    $ratioNote = if ($screenInfo.Is16x9) {
+        "与 16:9 原图完美匹配"
+    } else {
+        "已自动等比 cover 适配（不拉伸，约放大 {0:N1}%，轻微{1}）" -f $screenInfo.ZoomPct, $screenInfo.CropAxis
+    }
+    Write-Host "[Screen] $($screenInfo.Width)x$($screenInfo.Height) ($($screenInfo.Label)) - $ratioNote"
 }
 
 if ($DryRun) {

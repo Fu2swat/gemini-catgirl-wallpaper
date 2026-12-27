@@ -13,8 +13,12 @@
       font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     }
     .stage {
-      position: fixed; inset: 0;
-      width: 100vw; height: 100vh;
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 100vw;
+      height: 100vh;
+      transform: translate(-50%, -50%);
       overflow: hidden;
     }
     canvas {
@@ -503,10 +507,36 @@
       let width = 1920, height = 1080;
       let fboBase, fboBright, fboBlurA, fboBlurB;
 
+      const stageEl = document.querySelector(".stage");
+      const TARGET_ASPECT = 16 / 9;
+      const FIT_MODE = (params.get("fit") || "cover").toLowerCase(); // cover | contain | stretch
+
       function resize() {
+        const vw = Math.max(1, window.innerWidth);
+        const vh = Math.max(1, window.innerHeight);
+        const viewAspect = vw / vh;
+
+        let stageW = vw;
+        let stageH = vh;
+        if (FIT_MODE !== "stretch") {
+          const useCover = FIT_MODE !== "contain";
+          if (useCover ? (viewAspect > TARGET_ASPECT) : (viewAspect < TARGET_ASPECT)) {
+            stageW = vw;
+            stageH = vw / TARGET_ASPECT;
+          } else {
+            stageH = vh;
+            stageW = vh * TARGET_ASPECT;
+          }
+        }
+
+        if (stageEl) {
+          stageEl.style.width = `${Math.round(stageW)}px`;
+          stageEl.style.height = `${Math.round(stageH)}px`;
+        }
+
         const dpr = RENDER_MODE ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-        width = Math.max(1, Math.floor(window.innerWidth * dpr));
-        height = Math.max(1, Math.floor(window.innerHeight * dpr));
+        width = Math.max(1, Math.floor(stageW * dpr));
+        height = Math.max(1, Math.floor(stageH * dpr));
         glCanvas.width = width;
         glCanvas.height = height;
         fxCanvas.width = width;
