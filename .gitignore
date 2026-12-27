@@ -1,0 +1,26 @@
+# Private/personal captures, scraped third-party references & DOM dumps
+assets/refs/
+assets/characters/ref_jijimao_bilibili.png
+
+# Intermediate generation drafts & temporary scratch dirs
+assets/wallpaper/raw_scene_*.png
+assets/wallpaper/_tmp_*/
+wallpaper/assets/window_mask.png
+
+# Local one-off scratch / scraping scripts (contain machine-specific paths)
+scripts/capture_weiyi_home.py
+scripts/fetch_*.py
+scripts/prep_ds_face_*.py
+scripts/apply_ds_face_inpaint.py
+scripts/build_blink_patch.py
+scripts/build_ref_board.py
+scripts/prep_flipped_3d_guide.py
+scripts/run_local_scene_batch.py
+scripts/composite_wallpaper.py
+scripts/composite_nb_4k.py
+
+# Standard OS & Python artifacts
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

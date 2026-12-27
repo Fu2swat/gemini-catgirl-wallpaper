@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini 极其猫 · 银杏教室午后（WebGL2 HDR 动态壁纸）</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #14121b;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .stage {
+      position: fixed; inset: 0;
+      width: 100vw; height: 100vh;
+      overflow: hidden;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #fxCanvas { pointer-events: none; }
+
+    /* Minimal frosted clock (off in render mode & off by default) */
+    #clock {
+      position: fixed;
+      top: 34px;
+      right: 44px;
+      padding: 12px 22px;
+      border-radius: 16px;
+      background: rgba(255, 250, 240, 0.22);
+      border: 1px solid rgba(255, 244, 214, 0.42);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #fffdf7;
+      text-align: right;
+      text-shadow: 0 2px 14px rgba(80, 52, 20, 0.35);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    #clock.visible { opacity: 1; }
+    #clock .time { font-size: 40px; font-weight: 600; letter-spacing: 2px; line-height: 1.05; }
+    #clock .date { font-size: 13px; opacity: 0.9; margin-top: 4px; letter-spacing: 1px; }
+
+    /* Subtle hover-only control button */
+    #gearBtn {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(34, 30, 52, 0.42);
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.2s ease;
+      z-index: 20;
+    }
+    body:hover #gearBtn { opacity: 0.72; }
+    #gearBtn:hover { opacity: 1 !important; transform: scale(1.08); }
+    #panel {
+      position: fixed;
+      bottom: 60px;
+      right: 18px;
+      width: 240px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(28, 24, 42, 0.78);
+      border: 1px solid rgba(255, 238, 198, 0.28);
+      backdrop-filter: blur(14px);
+      color: #f6f2ff;
+      font-size: 12px;
+      display: none;
+      z-index: 21;
+    }
+    #panel.open { display: block; }
+    #panel label { display: flex; justify-content: space-between; align-items: center; margin: 9px 0 4px; }
+    #panel input[type="range"] { width: 100%; accent-color: #f5b942; }
+    body.render-mode #gearBtn,
+    body.render-mode #panel,
+    body.render-mode #clock { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <canvas id="glCanvas"></canvas>
+    <canvas id="fxCanvas"></canvas>
+  </div>
+
+  <div id="clock"><div class="time" id="clkTime">16:00</div><div class="date" id="clkDate">12月27日 星期日</div></div>
+  <button id="gearBtn" title="壁纸设置">⚙</button>
+  <div id="panel">
+    <label><span>HDR 光学辉光</span><span id="vBloom">0.72</span></label>
+    <input id="sBloom" type="range" min="0" max="1.6" step="0.04" value="0.72" />
+    <label><span>丁达尔光束</span><span id="vRays">0.65</span></label>
+    <input id="sRays" type="range" min="0" max="1.5" step="0.05" value="0.65" />
+    <label><span>银杏落叶数量</span><span id="vLeaf">28</span></label>
+    <input id="sLeaf" type="range" min="0" max="50" step="1" value="28" />
+    <label><span>显示极简时钟</span><input id="cClock" type="checkbox" /></label>
+    <label><span>鼠标轻微视差</span><input id="cParallax" type="checkbox" checked /></label>
+  </div>
+
+  <script>
+  (() => {
+    const params = new URLSearchParams(location.search);
+    const RENDER_MODE = params.get("render") === "1";
+    const LOOP_DURATION = Math.max(1, parseFloat(params.get("duration") || "12"));
+    const TWO_PI = Math.PI * 2;
+    const OMEGA = TWO_PI / LOOP_DURATION;
+
+    if (RENDER_MODE) document.body.classList.add("render-mode");
+
+    const state = {
+      bloomStrength: 0.72,
+      godRayStrength: 0.65,
+      leafCount: 28,
+      mouseParallax: !RENDER_MODE,
+      showClock: false,
+      mx: 0, my: 0, tmx: 0, tmy: 0,
+    };
+
+    // UI wiring
+    const clockEl = document.getElementById("clock");
+    const clkTime = document.getElementById("clkTime");
+    const clkDate = document.getElementById("clkDate");
+    const gearBtn = document.getElementById("gearBtn");
+    const panel = document.getElementById("panel");
+    gearBtn.addEventListener("click", () => panel.classList.toggle("open"));
+    document.getElementById("sBloom").addEventListener("input", e => {
+      state.bloomStrength = parseFloat(e.target.value);
+      document.getElementById("vBloom").textContent = state.bloomStrength.toFixed(2);
+    });
+    document.getElementById("sRays").addEventListener("input", e => {
+      state.godRayStrength = parseFloat(e.target.value);
+      document.getElementById("vRays").textContent = state.godRayStrength.toFixed(2);
+    });
+    document.getElementById("sLeaf").addEventListener("input", e => {
+      state.leafCount = parseInt(e.target.value, 10);
+      document.getElementById("vLeaf").textContent = String(state.leafCount);
+    });
+    document.getElementById("cClock").addEventListener("change", e => {
+      state.showClock = e.target.checked;
+      clockEl.classList.toggle("visible", state.showClock && !RENDER_MODE);
+    });
+    document.getElementById("cParallax").addEventListener("change", e => {
+      state.mouseParallax = e.target.checked;
+    });
+
+    // Wallpaper Engine property listener
+    window.wallpaperPropertyListener = {
+      applyUserProperties(props) {
+        if (props.bloomstrength) state.bloomStrength = props.bloomstrength.value;
+        if (props.godraystrength) state.godRayStrength = props.godraystrength.value;
+        if (props.leafcount) state.leafCount = props.leafcount.value;
+        if (props.mouseparallax) state.mouseParallax = props.mouseparallax.value;
+        if (props.showclock) {
+          state.showClock = props.showclock.value;
+          clockEl.classList.toggle("visible", state.showClock && !RENDER_MODE);
+        }
+      },
+    };
+
+    window.addEventListener("mousemove", e => {
+      if (RENDER_MODE || !state.mouseParallax) return;
+      state.tmx = (e.clientX / window.innerWidth) * 2 - 1;
+      state.tmy = (e.clientY / window.innerHeight) * 2 - 1;
+    });
+
+    function updateClock() {
+      if (!state.showClock || RENDER_MODE) return;
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      clkTime.textContent = `${hh}:${mm}`;
+      const days = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+      clkDate.textContent = `${now.getMonth() + 1}月${now.getDate()}日 ${days[now.getDay()]}`;
+    }
+    if (!RENDER_MODE) setInterval(updateClock, 1000);
+
+    // Deterministic seeded PRNG for consistent ginkgo leaves & sunlit bokeh dust motes
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const rng = mulberry32(20261227);
+    const LEAVES = Array.from({ length: 50 }, (_, i) => {
+      const layer = i < 20 ? 0 : (i < 38 ? 1 : 2); // far, mid, near
+      return {
+        x0: rng() * 1980 - 30,
+        y0: rng() * 820 - 80,
+        speedY: layer === 0 ? 1 : (layer === 1 ? 1 : 2), // exact integer wraps per 12s loop!
+        driftX: (rng() < 0.72 ? -1 : -1) * (layer === 0 ? 0 : (layer === 1 ? 1 : 1)),
+        swayAmp: (layer === 0 ? 18 : (layer === 1 ? 30 : 42)) * (0.7 + rng() * 0.6),
+        swayFreq: layer === 0 ? 1 : (rng() > 0.5 ? 2 : 1),
+        phase: rng() * TWO_PI,
+        size: (layer === 0 ? 13 : (layer === 1 ? 20 : 28)) * (0.8 + rng() * 0.45),
+        rotFreq: rng() > 0.5 ? 1 : -1,
+        rotPhase: rng() * TWO_PI,
+        flipFreq: rng() > 0.4 ? 2 : 1,
+        hueShift: rng(),
+        depth: layer,
+      };
+    });
+
+    const DUST = Array.from({ length: 40 }, () => ({
+      x0: 120 + rng() * 1680,
+      y0: 40 + rng() * 980,
+      rx: 12 + rng() * 34,
+      ry: 10 + rng() * 26,
+      fx: rng() > 0.5 ? 1 : 2,
+      fy: 1,
+      phase: rng() * TWO_PI,
+      radius: rng() > 0.82 ? (6 + rng() * 9) : (1.5 + rng() * 3.0),
+      isBokeh: rng() > 0.82,
+      alpha: rng() > 0.82 ? (0.09 + rng() * 0.12) : (0.28 + rng() * 0.42),
+    }));
+
+    // --- Load Images ---
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    // --- WebGL2 Shaders ---
+    const VERT_SRC = `#version 300 es
+      in vec2 aPos;
+      out vec2 vUv;
+      void main() {
+        vUv = aPos * 0.5 + 0.5;
+        gl_Position = vec4(aPos, 0.0, 1.0);
+      }
+    `;
+
+    // Pass 1: Scene + periodic hair/tail sway + sunlit shimmer + extract HDR bright pass
+    const FRAG_BASE = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+      uniform sampler2D uBg;
+      uniform sampler2D uSway;
+      uniform sampler2D uShim;
+      uniform float uTime;
+      uniform float uOmega;
+      uniform vec2 uParallax;
+
+      void main() {
+        // Subtle zoom margin so parallax never shows border
+        vec2 uv = (vUv - 0.5) * 0.992 + 0.5 + uParallax;
+
+        float swayW = texture(uSway, vUv).r;
+        float w1 = sin(uTime * uOmega + vUv.y * 8.0);
+        float w2 = cos(uTime * uOmega * 2.0 + vUv.x * 6.0);
+        vec2 offset = vec2(w1 * 0.0014 + w2 * 0.0005, w2 * 0.0006) * swayW;
+        vec3 col = texture(uBg, clamp(uv + offset, 0.0, 1.0)).rgb;
+
+        // Delicate sunlit caustic & star pendant shimmer
+        float shimW = texture(uShim, vUv).r;
+        float pulse = 0.5 + 0.5 * sin(uTime * uOmega * 2.0 + vUv.x * 14.0 - vUv.y * 10.0);
+        float pulse2 = 0.5 + 0.5 * cos(uTime * uOmega * 3.0 + vUv.y * 22.0);
+        vec3 goldSpark = vec3(1.0, 0.90, 0.62) * (0.09 * pulse + 0.07 * pow(pulse2, 3.0)) * shimW;
+        col += goldSpark;
+
+        fragColor = vec4(col, 1.0);
+      }
+    `;
+
+    // Pass 2: Bright extract in LINEAR light space (BV1AyC7zEEQm optical bloom craft!)
+    const FRAG_BRIGHT = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+      uniform sampler2D uTex;
+      uniform float uThreshold;
+      void main() {
+        vec3 srgb = texture(uTex, vUv).rgb;
+        vec3 lin = pow(max(srgb, vec3(0.0)), vec3(2.2));
+        float lum = dot(lin, vec3(0.2126, 0.7152, 0.0722));
+        float soft = smoothstep(uThreshold - 0.14, uThreshold + 0.25, lum);
+        fragColor = vec4(lin * soft, 1.0);
+      }
+    `;
+
+    // Pass 3/4: Separable wide Gaussian blur in linear light space
+    const FRAG_BLUR = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+      uniform sampler2D uTex;
+      uniform vec2 uDir;
+      void main() {
+        float w[7] = float[](0.180, 0.158, 0.118, 0.074, 0.040, 0.018, 0.007);
+        vec3 sum = texture(uTex, vUv).rgb * w[0];
+        for (int i = 1; i < 7; i++) {
+          vec2 off = uDir * float(i) * 2.4;
+          sum += texture(uTex, clamp(vUv + off, 0.0, 1.0)).rgb * w[i];
+          sum += texture(uTex, clamp(vUv - off, 0.0, 1.0)).rgb * w[i];
+        }
+        fragColor = vec4(sum, 1.0);
+      }
+    `;
+
+    // Pass 5: Composite linear HDR bloom + animated golden Tyndall god-rays + gentle warm vignette
+    const FRAG_COMP = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+      uniform sampler2D uBase;
+      uniform sampler2D uBloom;
+      uniform sampler2D uWindow;
+      uniform float uTime;
+      uniform float uOmega;
+      uniform float uBloomStrength;
+      uniform float uRayStrength;
+
+      void main() {
+        vec3 base = texture(uBase, vUv).rgb;
+        vec3 linBase = pow(max(base, vec3(0.0)), vec3(2.2));
+        vec3 bloom = texture(uBloom, vUv).rgb;
+
+        // Gentle breathing optical bloom pulse (exact periodic loop)
+        float bPulse = 1.0 + 0.11 * sin(uTime * uOmega);
+        vec3 linCol = linBase + bloom * (uBloomStrength * 0.28 * bPulse);
+
+        // Soft diagonal golden Tyndall sunbeams originating from upper-right ginkgo window
+        vec2 topUv = vec2(vUv.x, 1.0 - vUv.y);
+        vec2 origin = vec2(0.82, 0.10);
+        vec2 d = topUv - origin;
+        float dist = length(d);
+        float angle = atan(d.y, d.x);
+        float ray1 = pow(max(0.0, sin(angle * 7.0 + 0.6)), 5.0);
+        float ray2 = pow(max(0.0, sin(angle * 11.0 - 0.9)), 6.0);
+        float shimmer = 0.78 + 0.22 * sin(uTime * uOmega + angle * 3.0);
+        // Aim rays diagonally down-left into the classroom
+        float cone = smoothstep(3.1, 2.0, angle) * smoothstep(1.1, 2.0, angle);
+        float falloff = exp(-dist * 1.45);
+        float rayAmt = (ray1 * 0.65 + ray2 * 0.35) * cone * falloff * shimmer;
+        // Soften slightly on bright laptop screen so text stays razor sharp!
+        float onLaptop = smoothstep(0.68, 0.74, topUv.x) * smoothstep(0.46, 0.56, topUv.y) * smoothstep(0.95, 0.90, topUv.x) * smoothstep(0.86, 0.78, topUv.y);
+        rayAmt *= (1.0 - 0.62 * onLaptop);
+
+        linCol += vec3(1.0, 0.80, 0.42) * rayAmt * (uRayStrength * 0.22);
+
+        // Subtle warm-gold horizon light wrap near upper-right sun flare
+        float flare = exp(-length((topUv - vec2(0.77, 0.20)) * vec2(1.4, 2.1)) * 4.5);
+        float fPulse = 0.90 + 0.14 * sin(uTime * uOmega * 2.0 + 0.5);
+        linCol += vec3(1.0, 0.86, 0.56) * flare * fPulse * (uBloomStrength * 0.22);
+
+        // Subtle ACES-inspired filmic rolloff + return to sRGB
+        linCol = (linCol * (1.0 + linCol * 0.08)) / (1.0 + linCol * 0.14);
+        vec3 srgb = pow(clamp(linCol, 0.0, 1.0), vec3(1.0 / 2.2));
+
+        // Very gentle edge vignette keeping eye focused on Gemini & desk
+        float vig = 1.0 - 0.10 * smoothstep(0.55, 1.15, length((topUv - vec2(0.48, 0.48)) * vec2(1.05, 1.15)));
+        srgb *= vig;
+
+        fragColor = vec4(srgb, 1.0);
+      }
+    `;
+
+    function compile(gl, type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        throw new Error(gl.getShaderInfoLog(s));
+      }
+      return s;
+    }
+
+    function makeProgram(gl, vsSrc, fsSrc) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(p));
+      }
+      return p;
+    }
+
+    function makeTexture(gl, img) {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      return tex;
+    }
+
+    function makeFBO(gl, w, h) {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+      const fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      return { fbo, tex, w, h };
+    }
+
+    function drawGinkgoLeaf(ctx, size, hueShift) {
+      // Custom Bézier fan-shaped golden ginkgo leaf with notch & slender stem
+      const grad = ctx.createLinearGradient(0, -size, 0, size * 0.45);
+      if (hueShift > 0.5) {
+        grad.addColorStop(0.0, "#ffe86b");
+        grad.addColorStop(0.65, "#f7c02d");
+        grad.addColorStop(1.0, "#d98b16");
+      } else {
+        grad.addColorStop(0.0, "#fff08c");
+        grad.addColorStop(0.65, "#f9cb3e");
+        grad.addColorStop(1.0, "#e39a1c");
+      }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.25);
+      ctx.bezierCurveTo(-size * 0.65, -size * 0.05, -size * 1.05, -size * 0.55, -size * 0.48, -size * 0.92);
+      ctx.quadraticCurveTo(-size * 0.14, -size * 1.05, -size * 0.04, -size * 0.72);
+      ctx.lineTo(0, -size * 0.60);
+      ctx.lineTo(size * 0.04, -size * 0.72);
+      ctx.quadraticCurveTo(size * 0.14, -size * 1.05, size * 0.48, -size * 0.92);
+      ctx.bezierCurveTo(size * 1.05, -size * 0.55, size * 0.65, -size * 0.05, 0, size * 0.25);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 246, 190, 0.55)";
+      ctx.lineWidth = Math.max(0.8, size * 0.04);
+      ctx.stroke();
+
+      // Slender stem
+      ctx.strokeStyle = "#c9831a";
+      ctx.lineWidth = Math.max(1.0, size * 0.055);
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.22);
+      ctx.quadraticCurveTo(size * 0.04, size * 0.46, size * 0.08, size * 0.62);
+      ctx.stroke();
+    }
+
+    async function init() {
+      const bgFile = RENDER_MODE ? "assets/bg_1080p.png" : "assets/bg_4k.jpg";
+      const [bgImg, winImg, swayImg, shimImg] = await Promise.all([
+        loadImage(bgFile),
+        loadImage("assets/window_mask_alpha.png"),
+        loadImage("assets/hair_sway_mask.png"),
+        loadImage("assets/shimmer_mask.png"),
+      ]);
+
+      const glCanvas = document.getElementById("glCanvas");
+      const fxCanvas = document.getElementById("fxCanvas");
+      const gl = glCanvas.getContext("webgl2", { antialias: false, alpha: false, preserveDrawingBuffer: RENDER_MODE });
+      if (!gl) throw new Error("WebGL2 unavailable");
+      gl.getExtension("EXT_color_buffer_float");
+      gl.getExtension("OES_texture_half_float_linear");
+
+      const fxCtx = fxCanvas.getContext("2d");
+      // Offscreen leaf canvas strictly masked by window_mask.png
+      const leafCanvas = document.createElement("canvas");
+      const leafCtx = leafCanvas.getContext("2d");
+
+      const progBase = makeProgram(gl, VERT_SRC, FRAG_BASE);
+      const progBright = makeProgram(gl, VERT_SRC, FRAG_BRIGHT);
+      const progBlur = makeProgram(gl, VERT_SRC, FRAG_BLUR);
+      const progComp = makeProgram(gl, VERT_SRC, FRAG_COMP);
+
+      // Fullscreen quad
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+
+      function bindQuad(prog) {
+        const loc = gl.getAttribLocation(prog, "aPos");
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      }
+
+      const tBg = makeTexture(gl, bgImg);
+      const tWin = makeTexture(gl, winImg);
+      const tSway = makeTexture(gl, swayImg);
+      const tShim = makeTexture(gl, shimImg);
+
+      let width = 1920, height = 1080;
+      let fboBase, fboBright, fboBlurA, fboBlurB;
+
+      function resize() {
+        const dpr = RENDER_MODE ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(1, Math.floor(window.innerWidth * dpr));
+        height = Math.max(1, Math.floor(window.innerHeight * dpr));
+        glCanvas.width = width;
+        glCanvas.height = height;
+        fxCanvas.width = width;
+        fxCanvas.height = height;
+        leafCanvas.width = width;
+        leafCanvas.height = height;
+
+        const bw = Math.max(1, width >> 1);
+        const bh = Math.max(1, height >> 1);
+        fboBase = makeFBO(gl, width, height);
+        fboBright = makeFBO(gl, bw, bh);
+        fboBlurA = makeFBO(gl, bw, bh);
+        fboBlurB = makeFBO(gl, bw, bh);
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      function renderFrameAt(tSeconds) {
+        const t = ((tSeconds % LOOP_DURATION) + LOOP_DURATION) % LOOP_DURATION;
+        const p = t / LOOP_DURATION; // [0, 1)
+
+        // Smooth mouse parallax (zero in render mode)
+        state.mx += (state.tmx - state.mx) * 0.08;
+        state.my += (state.tmy - state.my) * 0.08;
+        const px = (RENDER_MODE || !state.mouseParallax) ? 0 : state.mx * 0.0032;
+        const py = (RENDER_MODE || !state.mouseParallax) ? 0 : state.my * 0.0024;
+
+        // --- Pass 1: Scene + periodic sway + shimmer ---
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboBase.fbo);
+        gl.viewport(0, 0, width, height);
+        gl.useProgram(progBase);
+        bindQuad(progBase);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tBg);
+        gl.uniform1i(gl.getUniformLocation(progBase, "uBg"), 0);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tSway);
+        gl.uniform1i(gl.getUniformLocation(progBase, "uSway"), 1);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tShim);
+        gl.uniform1i(gl.getUniformLocation(progBase, "uShim"), 2);
+        gl.uniform1f(gl.getUniformLocation(progBase, "uTime"), t);
+        gl.uniform1f(gl.getUniformLocation(progBase, "uOmega"), OMEGA);
+        gl.uniform2f(gl.getUniformLocation(progBase, "uParallax"), px, py);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        // --- Pass 2: Extract HDR linear highlights ---
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboBright.fbo);
+        gl.viewport(0, 0, fboBright.w, fboBright.h);
+        gl.useProgram(progBright);
+        bindQuad(progBright);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fboBase.tex);
+        gl.uniform1i(gl.getUniformLocation(progBright, "uTex"), 0);
+        gl.uniform1f(gl.getUniformLocation(progBright, "uThreshold"), 0.72);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        // --- Pass 3 & 4: Two-pass separable wide optical blur (x2 iterations) ---
+        let srcTex = fboBright.tex;
+        for (let iter = 0; iter < 2; iter++) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fboBlurA.fbo);
+          gl.useProgram(progBlur);
+          bindQuad(progBlur);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex);
+          gl.uniform1i(gl.getUniformLocation(progBlur, "uTex"), 0);
+          gl.uniform2f(gl.getUniformLocation(progBlur, "uDir"), (1.0 + iter * 0.65) / fboBlurA.w, 0.0);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fboBlurB.fbo);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fboBlurA.tex);
+          gl.uniform2f(gl.getUniformLocation(progBlur, "uDir"), 0.0, (1.0 + iter * 0.65) / fboBlurB.h);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          srcTex = fboBlurB.tex;
+        }
+
+        // --- Pass 5: Composite HDR optical bloom + golden Tyndall god-rays ---
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, width, height);
+        gl.useProgram(progComp);
+        bindQuad(progComp);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fboBase.tex);
+        gl.uniform1i(gl.getUniformLocation(progComp, "uBase"), 0);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fboBlurB.tex);
+        gl.uniform1i(gl.getUniformLocation(progComp, "uBloom"), 1);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tWin);
+        gl.uniform1i(gl.getUniformLocation(progComp, "uWindow"), 2);
+        gl.uniform1f(gl.getUniformLocation(progComp, "uTime"), t);
+        gl.uniform1f(gl.getUniformLocation(progComp, "uOmega"), OMEGA);
+        gl.uniform1f(gl.getUniformLocation(progComp, "uBloomStrength"), state.bloomStrength);
+        gl.uniform1f(gl.getUniformLocation(progComp, "uRayStrength"), state.godRayStrength);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        // --- Canvas2D Overlay: Outdoor falling ginkgo leaves (masked strictly behind Gemini & mullions!) ---
+        const sx = width / 1920;
+        const sy = height / 1080;
+        leafCtx.clearRect(0, 0, width, height);
+        leafCtx.save();
+        leafCtx.scale(sx, sy);
+
+        const count = Math.min(LEAVES.length, state.leafCount);
+        for (let i = 0; i < count; i++) {
+          const lf = LEAVES[i];
+          const fallY = ((lf.y0 + p * lf.speedY * 860 + 860) % 860) - 60;
+          const baseX = ((lf.x0 + p * lf.driftX * 320 + 2100) % 2040) - 60;
+          const x = baseX + Math.sin(p * TWO_PI * lf.swayFreq + lf.phase) * lf.swayAmp;
+          const rot = lf.rotPhase + p * TWO_PI * lf.rotFreq + Math.sin(p * TWO_PI * lf.swayFreq + lf.phase) * 0.45;
+          const flipX = 0.55 + 0.45 * Math.cos(p * TWO_PI * lf.flipFreq + lf.phase);
+          // Fade softly at top/bottom of wrap
+          let a = 1.0;
+          if (fallY < 20) a = Math.max(0, (fallY + 60) / 80);
+          if (fallY > 680) a = Math.max(0, (760 - fallY) / 80);
+          a *= (lf.depth === 0 ? 0.58 : (lf.depth === 1 ? 0.80 : 0.94));
+
+          leafCtx.save();
+          leafCtx.globalAlpha = a;
+          leafCtx.translate(x, fallY);
+          leafCtx.rotate(rot);
+          leafCtx.scale(flipX, 1);
+          if (lf.depth === 0) leafCtx.filter = "blur(1.2px)";
+          else leafCtx.filter = "none";
+          drawGinkgoLeaf(leafCtx, lf.size, lf.hueShift);
+          leafCtx.restore();
+        }
+        leafCtx.restore();
+
+        // Strictly clip falling ginkgo leaves to window glass panes ONLY!
+        leafCtx.save();
+        leafCtx.globalCompositeOperation = "destination-in";
+        leafCtx.drawImage(winImg, 0, 0, width, height);
+        leafCtx.restore();
+
+        // Composite masked outdoor leaves + indoor floating golden dust motes & bokeh
+        fxCtx.clearRect(0, 0, width, height);
+        fxCtx.drawImage(leafCanvas, 0, 0);
+
+        fxCtx.save();
+        fxCtx.scale(sx, sy);
+        fxCtx.globalCompositeOperation = "screen";
+        for (const d of DUST) {
+          const x = d.x0 + Math.sin(p * TWO_PI * d.fx + d.phase) * d.rx;
+          const y = d.y0 + Math.cos(p * TWO_PI * d.fy + d.phase) * d.ry;
+          const twinkle = 0.60 + 0.40 * Math.sin(p * TWO_PI * 2 + d.phase * 1.7);
+          const a = d.alpha * twinkle;
+          const g = fxCtx.createRadialGradient(x, y, 0, x, y, d.radius * (d.isBokeh ? 2.2 : 1.6));
+          g.addColorStop(0.0, `rgba(255, 248, 212, ${a.toFixed(3)})`);
+          g.addColorStop(0.45, `rgba(255, 218, 132, ${(a * 0.48).toFixed(3)})`);
+          g.addColorStop(1.0, "rgba(255, 200, 100, 0)");
+          fxCtx.fillStyle = g;
+          fxCtx.beginPath();
+          fxCtx.arc(x, y, d.radius * (d.isBokeh ? 2.2 : 1.6), 0, TWO_PI);
+          fxCtx.fill();
+        }
+        fxCtx.restore();
+      }
+
+      // Initial frame
+      renderFrameAt(0);
+      window.__WALLPAPER_READY__ = true;
+
+      if (RENDER_MODE) {
+        window.renderAtTime = (tSeconds) => {
+          renderFrameAt(tSeconds);
+          gl.finish();
+          return true;
+        };
+      } else {
+        const start = performance.now();
+        function tick(now) {
+          renderFrameAt((now - start) / 1000.0);
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+    }
+
+    init().catch(err => {
+      console.error("Wallpaper init error:", err);
+      window.__WALLPAPER_ERROR__ = String(err);
+    });
+  })();
+  </script>
+</body>
+</html>

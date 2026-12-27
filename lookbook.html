@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini 极其猫 · 日常穿搭图鉴（B站正版设定）</title>
+  <style>
+    :root {
+      --bg-a: #f2efff;
+      --bg-b: #f7f0ff;
+      --bg-c: #fff8f2;
+      --glass: rgba(255, 255, 255, 0.74);
+      --glass-strong: rgba(255, 255, 255, 0.92);
+      --border: rgba(155, 141, 224, 0.36);
+      --ink: #2e2c52;
+      --muted: #6b688a;
+      --lavender: #9b8df0;
+      --pink: #eb6fa4;
+      --gold: #f0b83e;
+      --shadow: 0 12px 36px rgba(96, 84, 168, 0.14);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 16%, rgba(167, 153, 242, 0.34), transparent 42%),
+        radial-gradient(circle at 86% 14%, rgba(240, 118, 174, 0.2), transparent 40%),
+        radial-gradient(circle at 74% 86%, rgba(255, 214, 115, 0.22), transparent 42%),
+        linear-gradient(135deg, var(--bg-a), var(--bg-b) 52%, var(--bg-c));
+      padding: 36px 24px 64px;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 24px 28px;
+      border-radius: var(--radius);
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      margin-bottom: 28px;
+    }
+
+    .title-group h1 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      background: linear-gradient(90deg, #6d61d6, #d95d9d, #e4a32f);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .title-group p {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+
+    .copy-btn {
+      cursor: pointer;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(120deg, #8676e8, #df6aa0 65%, #f0b83e);
+      box-shadow: 0 6px 18px rgba(134, 118, 232, 0.32);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .copy-btn:hover { transform: translateY(-1px); box-shadow: 0 9px 22px rgba(134, 118, 232, 0.42); }
+    .copy-btn:active { transform: translateY(0); }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #4c4678;
+      margin: 26px 4px 14px;
+    }
+
+    .spark {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      background: linear-gradient(135deg, #75bfff, #9b8df0 48%, #f06fa8 78%, #ffd15c);
+      clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+    }
+
+    .featured-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 22px;
+      margin-bottom: 10px;
+    }
+
+    .outfit-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+
+    @media (max-width: 960px) { .outfit-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 620px) { .outfit-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 42px rgba(96, 84, 168, 0.2);
+      border-color: rgba(155, 141, 224, 0.65);
+    }
+
+    .card.is-fav {
+      border-color: rgba(235, 111, 164, 0.85);
+      box-shadow: 0 16px 40px rgba(235, 111, 164, 0.24);
+    }
+
+    .img-wrap {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      width: 100%;
+      background: linear-gradient(180deg, #eeebff, #fbf7ff 56%, #fff8ee);
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+
+    .img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+
+    .card:hover .img-wrap img { transform: scale(1.025); }
+    .img-wrap.is-missing { cursor: default; }
+
+    .badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(120deg, rgba(126, 110, 232, 0.94), rgba(226, 102, 160, 0.9));
+      box-shadow: 0 4px 12px rgba(112, 96, 200, 0.28);
+      z-index: 2;
+    }
+
+    .badge.pending { background: rgba(138, 134, 168, 0.84); }
+
+    .fav-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.84);
+      color: #a49ec0;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      z-index: 2;
+      transition: transform 0.16s ease, color 0.16s ease, background 0.16s ease;
+    }
+
+    .fav-btn:hover { transform: scale(1.08); }
+    .fav-btn.active { color: #eb6fa4; background: #fff0f6; }
+
+    .placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px 22px;
+      gap: 12px;
+      background:
+        radial-gradient(circle at 28% 24%, rgba(167, 153, 242, 0.22), transparent 55%),
+        radial-gradient(circle at 76% 78%, rgba(255, 214, 115, 0.2), transparent 55%),
+        linear-gradient(160deg, #f3f0ff, #fbf5ff);
+    }
+
+    .placeholder .spark-lg {
+      width: 36px;
+      height: 36px;
+      opacity: 0.65;
+      background: linear-gradient(135deg, #75bfff, #9b8df0 48%, #f06fa8 78%, #ffd15c);
+      clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+    }
+
+    .placeholder strong { font-size: 14px; color: #4f4a78; }
+    .placeholder span { font-size: 12.5px; line-height: 1.6; color: #7c779a; }
+
+    .placeholder .eta-tag {
+      display: inline-block;
+      margin-top: 2px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #6b5ec2;
+      background: rgba(155, 141, 240, 0.14);
+      border: 1px dashed rgba(145, 128, 228, 0.48);
+    }
+
+    .card-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+    .card-desc { font-size: 13px; line-height: 1.55; color: var(--muted); }
+    .card-meta { margin-top: 4px; font-size: 12px; color: #8279a8; }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(29, 26, 52, 0.84);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 28px;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox-inner {
+      max-width: min(92vw, 960px);
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 82vh;
+      border-radius: 16px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+      background: #fff;
+    }
+
+    .lightbox-caption {
+      color: #f4f1ff;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .lb-btn {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 22px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.16s ease;
+    }
+
+    .lb-btn:hover { background: rgba(255, 255, 255, 0.3); }
+    .lb-prev { left: 20px; }
+    .lb-next { right: 20px; }
+    .lb-close { top: 22px; right: 22px; transform: none; font-size: 20px; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px);
+      background: rgba(46, 44, 82, 0.92);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 1000;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1><span class="spark"></span> Gemini 极其猫 · 日常穿搭图鉴</h1>
+        <p>B站主流正版设定（ZipZipPipe 版）· 薰衣草紫长发 + 呆毛侧丸子 + 左粉右金异色瞳 + 虹彩四芒星发卡</p>
+      </div>
+      <div class="toolbar">
+        <span class="pill" id="readyCount">已就绪 0 / 7</span>
+        <span class="pill" id="favCount">已心动 0 套</span>
+        <button class="copy-btn" id="copyBtn" type="button">复制已选清单</button>
+      </div>
+    </header>
+
+    <div class="section-label"><span class="spark"></span> 核心基准定稿（点击可全屏放大）</div>
+    <section class="featured-grid" id="featuredGrid"></section>
+
+    <div class="section-label"><span class="spark"></span> 日常穿搭 &amp; 休闲长裤系列（已就绪 Classic + Look 1～3 · 待补齐 Look 4～7 休闲长裤）</div>
+    <section class="outfit-grid" id="outfitGrid"></section>
+
+    <footer>
+      点击任意已生成立绘可放大对比，使用 ← / → 切换、Esc 关闭；右上角 ♡ 标记喜欢的穿搭后点「复制已选清单」。补齐 Look 4～7 后刷新自动显示。
+    </footer>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+    <button class="lb-btn lb-close" id="lbClose" type="button" title="关闭 (Esc)">×</button>
+    <button class="lb-btn lb-prev" id="lbPrev" type="button" title="上一张 (←)">‹</button>
+    <div class="lightbox-inner">
+      <img id="lbImg" src="" alt="" />
+      <div class="lightbox-caption" id="lbCaption"></div>
+    </div>
+    <button class="lb-btn lb-next" id="lbNext" type="button" title="下一张 (→)">›</button>
+  </div>
+
+  <div class="toast" id="toast">已复制</div>
+
+  <script>
+    const ITEMS = [
+      {
+        id: "Classic",
+        featured: true,
+        badge: "Classic · 正版基准",
+        title: "原版极其猫星穹礼服",
+        src: "assets/characters/classic_jijimao.png",
+        desc: "深靛蓝挂脖短裙 + 胸口菱形镂空与四芒星胸针 + 荷叶袖 + 不对称星穹裙摆 + 腿环与毛绒堆堆靴。",
+        meta: "一致性锚点 · 100% 还原 B 站收藏夹形象"
+      },
+      {
+        id: "Look 1",
+        featured: false,
+        badge: "Look 1 · 已就绪",
+        title: "春日温柔针织开衫装",
+        src: "assets/characters/outfit_01_cardigan.png",
+        desc: "奶白绞花针织开衫 + 淡雾蓝 T 恤 + 浅灰百褶短裙 + 白帆布鞋 + 小巧虹彩四芒星胸针。",
+        meta: "清新上午 / 办公学习"
+      },
+      {
+        id: "Look 2",
+        featured: false,
+        badge: "Look 2 · 已就绪",
+        title: "慵懒居家卫衣套装",
+        src: "assets/characters/outfit_02_hoodie.png",
+        desc: "Oversize 淡紫×天蓝水彩晕染连帽卫衣 + 奶白居家短裤 + 过膝长筒袜与毛绒拖鞋，手捧星芒热杯。",
+        meta: "治愈居家 / 晚间伴学"
+      },
+      {
+        id: "Look 3",
+        featured: false,
+        badge: "Look 3 · 已就绪",
+        title: "清甜学院风日常装",
+        src: "assets/characters/outfit_03_preppy.png",
+        desc: "浅雾蓝绞花针织马甲 + 白色翻领衬衫 + 淡紫小领结与细格纹百褶裙 + 米白玛丽珍平底鞋。",
+        meta: "明亮午后 / 清爽日常"
+      },
+      {
+        id: "Look 4",
+        featured: false,
+        badge: "Look 4 · 休闲长裤",
+        title: "牛仔外套 + 直筒牛仔长裤",
+        src: "assets/characters/outfit_04_jeans_denim.png",
+        desc: "浅水洗天蓝短款牛仔夹克 + 白 T + 高腰直筒牛仔长裤（卷边）+ 白蓝板鞋 + 帆布斜挎包（四芒星挂件）。",
+        meta: "清爽出街休闲 · 全长裤装",
+        eta: "生图配额约 01:53 重置后待补齐"
+      },
+      {
+        id: "Look 5",
+        featured: false,
+        badge: "Look 5 · 休闲长裤",
+        title: "宽松圆领卫衣 + 棉质休闲卫裤",
+        src: "assets/characters/outfit_05_sweatshirt_joggers.png",
+        desc: "淡紫奶白宽松圆领卫衣（叠穿白 T 下摆）+ 浅灰棉质束脚休闲卫裤 + 奶白厚底板鞋。",
+        meta: "舒适日常休闲 · 全长裤装",
+        eta: "生图配额约 01:53 重置后待补齐"
+      },
+      {
+        id: "Look 6",
+        featured: false,
+        badge: "Look 6 · 休闲长裤",
+        title: "蓝白防风夹克 + 宽松工装长裤",
+        src: "assets/characters/outfit_06_cargo_windbreaker.png",
+        desc: "浅蓝白拼接短款拉链防风夹克 + 白 T + 米白宽松工装长裤 + 淡紫无线头戴耳机 + 运动鞋。",
+        meta: "活力轻潮休闲 · 全长裤装",
+        eta: "生图配额约 01:53 重置后待补齐"
+      },
+      {
+        id: "Look 7",
+        featured: false,
+        badge: "Look 7 · 休闲长裤",
+        title: "条纹长袖T + 牛仔背带长裤",
+        src: "assets/characters/outfit_07_overalls_tee.png",
+        desc: "浅蓝白细条纹长袖 T 恤 + 浅水洗牛仔背带长裤（胸兜四芒星徽章）+ 白色帆布鞋。",
+        meta: "软萌减龄休闲 · 全长裤装",
+        eta: "生图配额约 01:53 重置后待补齐"
+      }
+    ];
+
+    const loadedMap = new Map();
+    const favs = new Set();
+    let lbList = [];
+    let lbIndex = 0;
+
+    const featuredGrid = document.getElementById("featuredGrid");
+    const outfitGrid = document.getElementById("outfitGrid");
+    const readyCountEl = document.getElementById("readyCount");
+    const favCountEl = document.getElementById("favCount");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+    }
+
+    function updateCounters() {
+      const ready = ITEMS.filter(x => loadedMap.get(x.id)).length;
+      readyCountEl.textContent = `已就绪 ${ready} / ${ITEMS.length}`;
+      favCountEl.textContent = `已心动 ${favs.size} 套`;
+    }
+
+    function syncFavUI(key) {
+      document.querySelectorAll(`[data-fav-key="${key}"]`).forEach(card => {
+        card.classList.toggle("is-fav", favs.has(key));
+        const btn = card.querySelector(".fav-btn");
+        if (btn) {
+          btn.classList.toggle("active", favs.has(key));
+          btn.textContent = favs.has(key) ? "♥" : "♡";
+        }
+      });
+      updateCounters();
+    }
+
+    function createCard(item) {
+      const card = document.createElement("article");
+      card.className = "card";
+      card.dataset.favKey = item.id;
+
+      const wrap = document.createElement("div");
+      wrap.className = "img-wrap";
+
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.textContent = item.badge;
+      wrap.appendChild(badge);
+
+      const favBtn = document.createElement("button");
+      favBtn.className = "fav-btn";
+      favBtn.type = "button";
+      favBtn.title = "标记心动穿搭";
+      favBtn.textContent = "♡";
+      favBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (favs.has(item.id)) favs.delete(item.id);
+        else favs.add(item.id);
+        syncFavUI(item.id);
+      });
+      wrap.appendChild(favBtn);
+
+      const img = document.createElement("img");
+      img.src = item.src;
+      img.alt = `${item.badge} - ${item.title}`;
+      img.loading = "eager";
+
+      img.addEventListener("load", () => {
+        loadedMap.set(item.id, item);
+        updateCounters();
+        rebuildLbList();
+      });
+
+      img.addEventListener("error", () => {
+        loadedMap.set(item.id, null);
+        img.remove();
+        wrap.classList.add("is-missing");
+        badge.classList.add("pending");
+        badge.textContent = `${item.badge} · 待生成`;
+        const ph = document.createElement("div");
+        ph.className = "placeholder";
+        ph.innerHTML = `
+          <div class="spark-lg"></div>
+          <strong>${item.title}</strong>
+          <span>${item.desc}</span>
+          <span class="eta-tag">${item.eta || "待生成"}</span>
+        `;
+        wrap.appendChild(ph);
+        updateCounters();
+      });
+
+      wrap.addEventListener("click", () => {
+        if (wrap.classList.contains("is-missing")) return;
+        const idx = lbList.findIndex(x => x.id === item.id);
+        if (idx >= 0) openLightbox(idx);
+      });
+
+      wrap.appendChild(img);
+
+      const body = document.createElement("div");
+      body.className = "card-body";
+      body.innerHTML = `
+        <div class="card-title">${item.id} · ${item.title}</div>
+        <div class="card-desc">${item.desc}</div>
+        <div class="card-meta">${item.meta}</div>
+      `;
+
+      card.appendChild(wrap);
+      card.appendChild(body);
+      return card;
+    }
+
+    function rebuildLbList() {
+      lbList = ITEMS.filter(x => loadedMap.get(x.id));
+    }
+
+    const lightbox = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lbImg");
+    const lbCaption = document.getElementById("lbCaption");
+
+    function renderLightbox() {
+      if (!lbList.length) return;
+      const item = lbList[lbIndex];
+      lbImg.src = item.src;
+      lbCaption.textContent = `${item.id} · ${item.title}（${lbIndex + 1} / ${lbList.length}）`;
+    }
+
+    function openLightbox(idx) {
+      lbIndex = idx;
+      renderLightbox();
+      lightbox.classList.add("open");
+    }
+
+    function closeLightbox() { lightbox.classList.remove("open"); }
+
+    function stepLightbox(dir) {
+      if (!lbList.length) return;
+      lbIndex = (lbIndex + dir + lbList.length) % lbList.length;
+      renderLightbox();
+    }
+
+    document.getElementById("lbClose").addEventListener("click", closeLightbox);
+    document.getElementById("lbPrev").addEventListener("click", () => stepLightbox(-1));
+    document.getElementById("lbNext").addEventListener("click", () => stepLightbox(1));
+    lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
+    document.addEventListener("keydown", (e) => {
+      if (!lightbox.classList.contains("open")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") stepLightbox(-1);
+      if (e.key === "ArrowRight") stepLightbox(1);
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      if (!favs.size) {
+        showToast("先点击卡片右上角 ♡ 标记喜欢的穿搭吧~");
+        return;
+      }
+      const list = Array.from(favs).join("、");
+      const text = `我选定了 Gemini 极其猫穿搭：${list}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`已复制：${text}`);
+      } catch {
+        showToast(text);
+      }
+    });
+
+    ITEMS.forEach(item => {
+      if (item.featured) featuredGrid.appendChild(createCard(item));
+      else outfitGrid.appendChild(createCard(item));
+    });
+  </script>
+</body>
+</html>
