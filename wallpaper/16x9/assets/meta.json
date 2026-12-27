@@ -1,0 +1,16 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "duration": 12.0,
+  "face_box_4k": [
+    720,
+    110,
+    1744,
+    1134
+  ],
+  "blink_times": [
+    3.8,
+    9.2
+  ],
+  "blink_duration": 0.2
+}

@@ -1,0 +1,60 @@
+{
+  "contentrating": "Everyone",
+  "description": "【医学生专属】Gemini 极其猫 × 银杏教室午后：人卫第 10 版内外妇儿错位书摞、为医刷题榜第 1 名（23,045 题）、键盘上的 DeepSeek 干饭与 Grok 午睡手办。4K 电影级 HDR 光影 + WebGL2 线性光光学辉光 + 亚像素飘落银杏叶 + 丁达尔体积光束 + 发丝/猫尾微风轻拂 + 冰茶焦散与星芒闪烁，支持 5 项自定义调参。\n原角色 Gemini 极其猫形象归属 ZipZipPipe (CC BY-NC-SA 4.0)。开源仓库：https://github.com/Fu2swat/gemini-catgirl-wallpaper",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "bloomStrength": {
+        "index": 0,
+        "max": 1.6,
+        "min": 0.0,
+        "order": 100,
+        "precision": 2,
+        "step": 0.05,
+        "text": "HDR 光学辉光强度 (Bloom)",
+        "type": "slider",
+        "value": 0.72
+      },
+      "godRayStrength": {
+        "index": 1,
+        "max": 1.5,
+        "min": 0.0,
+        "order": 101,
+        "precision": 2,
+        "step": 0.05,
+        "text": "丁达尔体积光束 (God Rays)",
+        "type": "slider",
+        "value": 0.65
+      },
+      "leafCount": {
+        "index": 2,
+        "max": 50,
+        "min": 0,
+        "order": 102,
+        "text": "窗外银杏落叶数量",
+        "type": "slider",
+        "value": 28
+      },
+      "mouseParallax": {
+        "index": 3,
+        "order": 103,
+        "text": "轻微鼠标 3D 视差",
+        "type": "bool",
+        "value": true
+      },
+      "showClock": {
+        "index": 4,
+        "order": 104,
+        "text": "显示右下/右上极简时钟",
+        "type": "bool",
+        "value": false
+      }
+    }
+  },
+  "preview": "preview.jpg",
+  "tags": ["Anime"],
+  "title": "【医学生专属】Gemini 极其猫 · 内外妇儿刷题午后 (16:10 原生扩图 HDR 60fps)",
+  "type": "web",
+  "version": 1,
+  "visibility": "public"
+}
